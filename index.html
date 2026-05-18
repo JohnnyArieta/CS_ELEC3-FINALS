@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travel Journal Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app">
+  <header>
+    <div class="header-content">
+      <div class="title-section">
+        <h1>Travel Journal Map</h1>
+        <p class="subtitle">Created by Johnny Gwapo😛</p>
+      </div>
+      <div class="header-actions">
+        <input type="text" id="searchInput" placeholder="Search entries...">
+        <div class="spatial-tools">
+          <button type="button" id="proximityBtn" class="spatial-btn proximity">Near Here</button>
+          <button type="button" id="geofenceBtn" class="spatial-btn geofence">Geofence</button>
+          <button type="button" id="bufferBtn" class="spatial-btn buffer">Buffer Zone</button>
+        </div>
+        <div id="proximityControl" class="spatial-panel hidden">
+          <label>Proximity radius: <span id="proximityRadiusValue">10</span> km</label>
+          <input type="range" id="proximityRadiusSlider" min="1" max="100" value="10">
+        </div>
+        <div id="bufferControl" class="spatial-panel hidden">
+          <label for="bufferEntrySelect">Buffer around:</label>
+          <select id="bufferEntrySelect"></select>
+          <label>Buffer: <span id="bufferRadiusValue">5</span> km</label>
+          <input type="range" id="bufferRadiusSlider" min="1" max="50" value="5">
+          <button type="button" id="applyBufferBtn" class="spatial-apply">Apply Buffer</button>
+        </div>
+        <span id="locationCount"></span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="map"></div>
+
+    <aside class="sidebar">
+      <h3>Your Journal Entries</h3>
+      <ul id="entryList"></ul>
+    </aside>
+  </main>
+
+  <div id="spatialResult" class="spatial-result hidden">
+    <span id="spatialResultBadge" class="spatial-badge"></span>
+    <span id="spatialResultText"></span>
+    <button type="button" id="clearSpatialBtn">Clear</button>
+  </div>
+
+  <div id="formModal" class="modal hidden">
+    <form id="journalForm">
+      <h3 id="formTitle">New Travel Entry</h3>
+      <input type="hidden" id="entryId">
+      <input type="hidden" id="lat">
+      <input type="hidden" id="lng">
+      <div class="form-group">
+        <label for="title">Trip Title *</label>
+        <input type="text" id="title" placeholder="e.g., Summer Trip to Boracay" required>
+      </div>
+      <div class="form-group">
+        <label for="location">Location Name</label>
+        <input type="text" id="location" placeholder="e.g., Boracay Island">
+      </div>
+      <div class="form-group">
+        <label for="visit_date">Visit Date</label>
+        <input type="date" id="visit_date">
+      </div>
+      <div class="form-group">
+        <label for="rating">Rating</label>
+        <select id="rating">
+          <option value="5">★★★★★ (5)</option>
+          <option value="4">★★★★☆ (4)</option>
+          <option value="3" selected>★★★☆☆ (3)</option>
+          <option value="2">★★☆☆☆ (2)</option>
+          <option value="1">★☆☆☆☆ (1)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" id="is_public" checked>
+          Make this entry public
+        </label>
+      </div>
+      <div class="form-group">
+        <label for="notes">Travel Notes</label>
+        <textarea id="notes" placeholder="Write about your experience..." rows="4"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="photoUpload">Upload Photo</label>
+        <div class="file-upload-wrapper">
+          <input type="file" id="photoUpload" accept="image/*">
+        </div>
+        <div id="photoPreview" class="hidden">
+          <img id="previewImg" src="" alt="Preview">
+          <button type="button" id="removePhotoBtn" class="btn-small btn-danger">Remove</button>
+        </div>
+        <small>or use URL: <input type="url" id="imageUrl" placeholder="https://example.com/image.jpg"></small>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-save">Save Entry</button>
+        <button type="button" id="cancelBtn" class="btn-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="viewModal" class="modal hidden">
+    <div class="view-content">
+      <div id="viewImageContainer" class="view-image-container"></div>
+      <div class="view-header">
+        <span id="viewRating" class="rating-stars"></span>
+        <span id="viewPublicBadge" class="badge"></span>
+      </div>
+      <h3 id="viewTitle"></h3>
+      <p id="viewLocation" class="view-meta"></p>
+      <p id="viewVisitDate" class="view-meta"></p>
+      <div id="viewNotes"></div>
+      <div class="view-actions">
+        <button type="button" id="bufferFromViewBtn" class="btn-edit">Buffer around this entry</button>
+        <button id="editBtn" class="btn-edit">Edit</button>
+        <button id="deleteBtn" class="btn-delete">Delete</button>
+        <button id="closeViewBtn" class="btn-cancel">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteModal" class="modal hidden">
+    <div class="delete-content">
+      <h3>Confirm Delete</h3>
+      <p>Are you sure you want to delete this entry? This action cannot be undone.</p>
+      <div class="delete-actions">
+        <button id="confirmDeleteBtn" class="btn-delete">Delete</button>
+        <button id="cancelDeleteBtn" class="btn-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lightboxModal" class="lightbox hidden">
+    <span id="closeLightbox" class="lightbox-close">&times;</span>
+    <img id="lightboxImage" class="lightbox-image" src="" alt="Full Image">
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
